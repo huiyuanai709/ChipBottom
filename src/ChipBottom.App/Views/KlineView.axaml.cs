@@ -1,8 +1,11 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using ChipBottom.App.Charting;
 using ChipBottom.App.ViewModels;
+using ChipBottom.ChipCore.Market;
 using ScottPlot;
 using ScottPlot.Interactivity.UserActionResponses;
 
@@ -72,5 +75,42 @@ public partial class KlineView : UserControl
     {
         Chart.Plot.Axes.AutoScale();
         Chart.Refresh();
+    }
+
+    private void SearchBox_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_vm is null)
+            return;
+        if (e.Key == Key.Down)
+        {
+            _vm.MoveSuggestion(1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Up)
+        {
+            _vm.MoveSuggestion(-1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter)
+        {
+            _vm.AcceptSuggestion();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            _vm.CloseSuggestions();
+            e.Handled = true;
+        }
+    }
+
+    private void SuggestList_PointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_vm is null)
+            return;
+        var current = e.Source as Visual;
+        while (current is not null && current is not ListBoxItem)
+            current = current.GetVisualParent();
+        if (current is ListBoxItem { DataContext: SymbolRecord symbol })
+            _vm.Choose(symbol);
     }
 }

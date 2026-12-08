@@ -17,6 +17,7 @@ public partial class MainWindowViewModel : ObservableObject
         };
         _ = Kline.ShowAsync("002388", "新亚制程");
         _ = Screener.ScanLocalAsync();
+        Kline.StartBackgroundNameRefresh();
     }
 
     public KlineViewModel Kline { get; }

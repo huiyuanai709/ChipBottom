@@ -24,7 +24,13 @@ sudo apt-get install -y libx11-6 libice6 libsm6 libfontconfig1 fonts-noto-cjk
 
 ## 打开 002388 样本
 
-启动后会自动加载内置样本 `samples/klines/002388.csv`（2025-07-24 至 2026-12-03 的前复权日 K，共 320 根）。日 K 页也可以直接输入代码。
+启动后会自动加载内置样本 `samples/klines/002388.csv`（2025-07-24 至 2026-12-03 的前复权日 K，共 320 根）。
+
+## 搜索股票
+
+日 K 页顶部的输入框可以搜代码、中文名、拼音全拼和拼音首字母。内置样本里，`002388`、`新亚`、`xinya`、`xy` 都会落到新亚制程。选中一条建议后填入代码和名称，并按「加载本地」的同一路径打开（先数据目录，再缓存）。没有选中建议时，回车或「加载本地」会用当前文字：6 位代码直接加载，否则取最匹配的一条。`拉取日K` 仍然按解析出的代码向腾讯要前复权日 K。
+
+搜索名单来自当前数据目录的 `universe.csv`（优先）、内置 `samples/universe.csv`、这两个目录和缓存里的 K 线文件名，以及以前缓存下来的名称。程序启动后会在后台再拉一页腾讯榜单补名称，失败就保持离线名单，样本搜索不依赖网络。筛选页点一行打开日 K 的行为不变。
 
 图上是红涨绿跌的蜡烛。滚轮缩放，左键拖拽平移，右键拖拽缩放，点「复位」恢复全图。橙色横带是主峰上下 5%，横线是主峰价。右侧是这套筹码的主要数字。
 
@@ -170,12 +176,23 @@ sudo apt-get install -y libx11-6 libice6 libsm6 libfontconfig1 fonts-noto-cjk
 
 实时行情会走出 2026-12-03 之后，主峰数字就会和快照不同。对样本的核对请用仓库里的 CSV，不要用刚拉下来的最新日 K。
 
+## 自动打包
+
+`.github/workflows/package.yml` 在推送到 `main`、打 `v*` 标签，或手动运行时：
+
+1. `dotnet test`（Release）
+2. 为 `win-x64`、`linux-x64`、`osx-x64`、`osx-arm64` 各打一个自包含目录（不裁剪、不做 Native AOT），打成 zip，上传为 Actions 构件
+
+到仓库的 Actions 页下载对应的 `ChipBottom-<rid>` 即可。`v*` 标签还会开一个 GitHub Release，把四个 zip 挂上去。
+
+压缩包里已带 `samples/`。Windows 运行 `ChipBottom.App.exe`。Linux 和 macOS 运行 `ChipBottom.App`（先 `chmod +x`）。Linux 仍要本机有 X11 和中文字体，例如 `libx11-6`、`libice6`、`libsm6`、`libfontconfig1`、`fonts-noto-cjk`，自包含包不带这些系统库。
+
 ## 项目布局
 
 - `src/ChipBottom.App`：Avalonia 界面（日 K、筛选、设置）
 - `src/ChipBottom.ChipCore`：CYQ 和紧规则
 - `src/ChipBottom.Data`：CSV 与腾讯行情
-- `tests/ChipBottom.ChipCore.Tests`：快照、筛选样本、行情解析、蜡烛图 PNG
+- `tests/ChipBottom.ChipCore.Tests`：快照、筛选样本、代码/名称/拼音搜索、行情解析、蜡烛图 PNG
 - `docs/reference/`：当时的 Python 和规则 JSON，方便对照 C# 移植
 - `samples/`：002388 快照和三只本地对照
 

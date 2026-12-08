@@ -20,13 +20,19 @@ public static class SamplePaths
         return bundled;
     }
 
-    public static string CacheKlines()
+    public static string CacheRoot()
     {
         var path = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "ChipBottom",
-            "cache",
-            "klines");
+            "cache");
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    public static string CacheKlines()
+    {
+        var path = Path.Combine(CacheRoot(), "klines");
         Directory.CreateDirectory(path);
         return path;
     }

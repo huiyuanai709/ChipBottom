@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using ChipBottom.App.Services;
 using ChipBottom.ChipCore.Cyq;
 using ChipBottom.ChipCore.Market;
@@ -14,10 +15,25 @@ public partial class KlineViewModel : ObservableObject
 {
     private readonly SettingsViewModel _settings;
     private readonly TencentMarketClient _tencent = new();
+    private readonly List<SymbolRecord> _index = [];
+    private string _indexKey = "";
+    private int _enrichStarted;
+    private bool _suppressSearch;
 
     public KlineViewModel(SettingsViewModel settings) => _settings = settings;
 
     public IReadOnlyList<DailyBar> Bars { get; private set; } = [];
+
+    public ObservableCollection<SymbolRecord> Suggestions { get; } = [];
+
+    [ObservableProperty]
+    private string _searchText = "002388 新亚制程";
+
+    [ObservableProperty]
+    private SymbolRecord? _highlighted;
+
+    [ObservableProperty]
+    private bool _suggestionsOpen;
 
     [ObservableProperty]
     private string _code = "002388";
@@ -94,19 +110,78 @@ public partial class KlineViewModel : ObservableObject
 
     public Task ShowAsync(string code, string? name = null)
     {
+        code = StockCode.Normalize(code);
+        _suppressSearch = true;
         Code = code;
         if (!string.IsNullOrWhiteSpace(name))
             StockName = name;
+        SearchText = string.IsNullOrWhiteSpace(StockName) ? code : $"{code} {StockName}";
+        Suggestions.Clear();
+        Highlighted = null;
+        SuggestionsOpen = false;
+        _suppressSearch = false;
         return LoadLocalAsync();
+    }
+
+    public void Choose(SymbolRecord symbol)
+    {
+        _suppressSearch = true;
+        Code = symbol.Code;
+        StockName = symbol.Name;
+        SearchText = symbol.Display;
+        Suggestions.Clear();
+        Highlighted = null;
+        SuggestionsOpen = false;
+        _suppressSearch = false;
+        _ = LoadLocalAsync();
+    }
+
+    public void AcceptSuggestion()
+    {
+        if (SuggestionsOpen && Highlighted is not null)
+        {
+            Choose(Highlighted);
+            return;
+        }
+
+        SuggestionsOpen = false;
+        _ = LoadLocalAsync();
+    }
+
+    public void MoveSuggestion(int delta)
+    {
+        if (Suggestions.Count == 0)
+            return;
+        var index = Highlighted is null ? -1 : Suggestions.IndexOf(Highlighted);
+        index = index < 0 ? 0 : Math.Clamp(index + delta, 0, Suggestions.Count - 1);
+        Highlighted = Suggestions[index];
+        SuggestionsOpen = true;
+    }
+
+    public void CloseSuggestions() => SuggestionsOpen = false;
+
+    /// <summary>One limited board page, once per session, to fill names that are not in the local CSV.</summary>
+    public void StartBackgroundNameRefresh()
+    {
+        if (Interlocked.Exchange(ref _enrichStarted, 1) == 1)
+            return;
+        _ = RefreshNamesAsync();
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        if (_suppressSearch)
+            return;
+        UpdateSuggestions();
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     public async Task LoadLocalAsync()
     {
-        var code = StockCode.Normalize(Code);
-        if (code.Length == 0)
+        var code = ResolveCode();
+        if (string.IsNullOrEmpty(code))
         {
-            Status = "请输入股票代码。";
+            Status = "请输入代码、名称或拼音。";
             return;
         }
 
@@ -141,10 +216,10 @@ public partial class KlineViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task FetchAsync()
     {
-        var code = StockCode.Normalize(Code);
-        if (code.Length == 0)
+        var code = ResolveCode();
+        if (string.IsNullOrEmpty(code))
         {
-            Status = "请输入股票代码。";
+            Status = "请输入代码、名称或拼音。";
             return;
         }
 
@@ -195,6 +270,11 @@ public partial class KlineViewModel : ObservableObject
         else if (string.IsNullOrWhiteSpace(StockName) || StockName == code)
             StockName = code;
 
+        _suppressSearch = true;
+        SearchText = string.IsNullOrWhiteSpace(StockName) || StockName == code ? code : $"{code} {StockName}";
+        SuggestionsOpen = false;
+        _suppressSearch = false;
+
         Cyq = CyqCalculator.Compute(bars);
         Source = source;
         if (bars.Count > 0)
@@ -210,6 +290,61 @@ public partial class KlineViewModel : ObservableObject
             ? $"{source}：{bars.Count} 根，有效换手数据不够，没有筹码分布。"
             : $"{source}：{bars.Count} 根，最后交易日 {bars[^1].Date:yyyy-MM-dd}。筹码按最近 {Cyq.Bars} 根计算。";
         PlotVersion++;
+    }
+
+    private string ResolveCode()
+    {
+        EnsureIndex();
+        var resolved = SymbolSearch.ResolveCode(SearchText, _index);
+        if (!string.IsNullOrEmpty(resolved))
+        {
+            Code = resolved;
+            return resolved;
+        }
+
+        var fallback = StockCode.Normalize(Code);
+        return fallback.Length == 6 ? fallback : "";
+    }
+
+    private void EnsureIndex()
+    {
+        var data = _settings.CurrentDataDirectory();
+        var samples = SamplePaths.Find();
+        var cache = SamplePaths.CacheRoot();
+        var key = data + "|" + samples + "|" + cache;
+        if (key == _indexKey)
+            return;
+        _index.Clear();
+        _index.AddRange(SymbolCatalog.Load(data, samples, cache));
+        _indexKey = key;
+    }
+
+    private void UpdateSuggestions()
+    {
+        EnsureIndex();
+        var hits = SymbolSearch.Search(_index, SearchText, 12);
+        Suggestions.Clear();
+        foreach (var hit in hits)
+            Suggestions.Add(hit);
+        Highlighted = Suggestions.FirstOrDefault();
+        SuggestionsOpen = Suggestions.Count > 0;
+    }
+
+    private async Task RefreshNamesAsync()
+    {
+        try
+        {
+            if (!_settings.TryCapture(out var settings, out _))
+                settings = new AppSettings();
+            _tencent.IntervalMilliseconds = Math.Max(400, settings.RequestIntervalMs);
+            var quotes = await _tencent.FetchBoardAsync(1).ConfigureAwait(true);
+            SymbolCatalog.MergeIntoCache(SamplePaths.CacheRoot(), quotes);
+            _indexKey = "";
+        }
+        catch
+        {
+            // Offline search still uses the sample universe and any cached names.
+        }
     }
 
     private SpotQuote LookupQuote(LocalMarketStore store, string code)

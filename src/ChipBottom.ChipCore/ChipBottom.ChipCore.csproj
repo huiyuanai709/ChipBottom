@@ -7,4 +7,7 @@
     <AssemblyName>ChipBottom.ChipCore</AssemblyName>
     <Description>East Money CYQ port and tight bottom-peak screen rules.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TinyPinyin.Net" Version="1.0.2" />
+  </ItemGroup>
 </Project>
