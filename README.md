@@ -205,7 +205,7 @@ dotnet publish src/ChipBottom.App/ChipBottom.App.csproj -c Release -r osx-x64
 `.github/workflows/package.yml` 在推送到 `main`、打 `v*` 标签，或手动运行时：
 
 1. 在 Ubuntu 上跑 `dotnet test`（Release）
-2. 在对应系统的 Runner 上做 Native AOT：`ubuntu-latest` → `linux-x64`，`windows-latest` → `win-x64`，`macos-latest` → `osx-arm64`，`macos-15-intel` → `osx-x64`
+2. 在对应系统的 Runner 上做 Native AOT：`ubuntu-latest` → `linux-x64`，`windows-latest` → `win-x64`，`macos-15` → `osx-arm64`，`macos-15-intel` → `osx-x64`
 3. 把每个发布目录打成 zip，上传为 Actions 构件
 
 到仓库的 Actions 页下载 `ChipBottom-<rid>`。`v*` 标签还会开一个 GitHub Release，把四个 zip 挂上去。压缩包里带 `samples/`。
