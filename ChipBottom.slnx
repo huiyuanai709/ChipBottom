@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/ChipBottom.ChipCore/ChipBottom.ChipCore.csproj" />
+  <Project Path="src/ChipBottom.Data/ChipBottom.Data.csproj" />
+  <Project Path="src/ChipBottom.App/ChipBottom.App.csproj" />
+  <Project Path="tests/ChipBottom.ChipCore.Tests/ChipBottom.ChipCore.Tests.csproj" />
+</Solution>

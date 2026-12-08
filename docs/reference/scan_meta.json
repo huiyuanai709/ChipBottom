@@ -1,0 +1,18 @@
+{
+  "asof": "2026-12-03",
+  "generated": "2026-12-03T17:30:04",
+  "spot_rows": 5583,
+  "universe_board": 5033,
+  "cap_filter": 3851,
+  "scored": 3851,
+  "pass_hard": 1651,
+  "shortlist_ok": 1301,
+  "miss_k": 0,
+  "miss_cyq": 3,
+  "download_fail": 0,
+  "sources": {
+    "spot": "Tencent getBoardRankList (proxy.finance.qq.com)",
+    "kline": "Tencent newfqkline qfq",
+    "cyq": "local port of Eastmoney CYQCalculator (akshare stock_cyq_em), 210 bars, factor=150"
+  }
+}

@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ChipBottom.App.ViewModels"
+             x:Class="ChipBottom.App.Views.ScreenerView"
+             x:DataType="vm:ScreenerViewModel">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16,12">
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Content="扫描本地" Command="{Binding ScanLocalCommand}" />
+      <Button Content="限速试拉榜单" Command="{Binding ScanNetworkCommand}" />
+      <CheckBox Content="只看通过" IsChecked="{Binding OnlyPassed}" VerticalAlignment="Center" />
+    </StackPanel>
+    <TextBlock Grid.Row="1" Margin="0,8,0,8" Text="{Binding Summary}" TextWrapping="Wrap" />
+    <DataGrid Grid.Row="2"
+              x:Name="Grid"
+              ItemsSource="{Binding Visible}"
+              SelectedItem="{Binding Selected}"
+              IsReadOnly="True"
+              RowHeight="40"
+              AutoGenerateColumns="False"
+              CanUserReorderColumns="False"
+              CanUserResizeColumns="True"
+              GridLinesVisibility="Horizontal"
+              BorderThickness="1"
+              BorderBrush="#E7E5E4"
+              SelectionChanged="Grid_SelectionChanged">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="代码" Binding="{Binding Code}" Width="78" />
+        <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="120" />
+        <DataGridTemplateColumn Header="结果" Width="72">
+          <DataTemplate x:DataType="vm:ScreenRowViewModel">
+            <TextBlock Text="{Binding Result}" Margin="8,0"
+                       Classes.ok="{Binding Passed}"
+                       Classes.bad="{Binding NotPassed}" />
+          </DataTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="状态" Width="72">
+          <DataTemplate x:DataType="vm:ScreenRowViewModel">
+            <TextBlock Text="{Binding Band}" Margin="8,0"
+                       Classes.before="{Binding IsBeforeLaunch}"
+                       Classes.just="{Binding IsJustLaunched}" />
+          </DataTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="收盘" Binding="{Binding CloseText}" Width="64" />
+        <DataGridTextColumn Header="市值亿" Binding="{Binding McapText}" Width="72" />
+        <DataGridTextColumn Header="换手%" Binding="{Binding TurnoverText}" Width="64" />
+        <DataGridTextColumn Header="量比" Binding="{Binding VolumeRatioText}" Width="56" />
+        <DataGridTextColumn Header="主峰" Binding="{Binding PeakText}" Width="64" />
+        <DataGridTextColumn Header="距峰%" Binding="{Binding VsPeakText}" Width="72" />
+        <DataGridTextColumn Header="峰位" Binding="{Binding PeakPosText}" Width="64" />
+        <DataGridTextColumn Header="低位" Binding="{Binding LowMassText}" Width="64" />
+        <DataGridTextColumn Header="90集中" Binding="{Binding Conc90Text}" Width="68" />
+        <DataGridTemplateColumn Header="标注" Width="200">
+          <DataTemplate x:DataType="vm:ScreenRowViewModel">
+            <TextBlock Text="{Binding Annotation}" Margin="8,2" TextWrapping="Wrap" Classes.watch="{Binding HasAnnotation}" />
+          </DataTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="得分" Binding="{Binding ScoreText}" Width="56" />
+        <DataGridTextColumn Header="说明" Binding="{Binding Detail}" Width="240" />
+      </DataGrid.Columns>
+    </DataGrid>
+    <TextBlock Grid.Row="3" Margin="0,8,0,0" Foreground="#78716C" TextWrapping="Wrap"
+               Text="点一行打开日K。通过只说明筹码形态接近 2026-12-03 新亚制程那种洗出底部单峰，用来观察和对比。高换手或量比大于 10 标成只看缩量；大市值 PCB 风格名称降权，不单独剔除。" />
+  </Grid>
+</UserControl>

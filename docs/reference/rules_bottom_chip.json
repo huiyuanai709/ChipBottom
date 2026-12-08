@@ -1,0 +1,79 @@
+{
+  "sample": "002388 新亚制程 2026-12-03",
+  "sample_metrics": {
+    "close": 6.18,
+    "pct": 9.96,
+    "turnover": 25.21,
+    "lb": 1.97,
+    "mcap_yi": 31.28,
+    "peak": 5.1677,
+    "peak_band": [
+      4.909,
+      5.426
+    ],
+    "peak_conc": 0.3159,
+    "px_vs_peak_pct": 19.59,
+    "peak_pos": 0.255,
+    "low_mass40": 0.843,
+    "high_mass40": 0.0033,
+    "overhead": 0.001,
+    "conc90": 0.2023,
+    "p90": [
+      4.644,
+      7.0
+    ],
+    "avg_cost": 5.386,
+    "benefit": 0.862,
+    "px_vs_high_pct": -38.26,
+    "px_vs_low60_pct": 39.82,
+    "days_since_low60": 4
+  },
+  "universe": {
+    "boards": [
+      "00",
+      "60",
+      "30",
+      "68"
+    ],
+    "exclude": [
+      "ST",
+      "退市"
+    ],
+    "mcap_yi": [
+      25,
+      800
+    ]
+  },
+  "tight_similar": {
+    "peak_pos_max": 0.35,
+    "low_mass40_min": 0.7,
+    "high_mass40_max": 0.08,
+    "overhead_max": 0.03,
+    "peak_conc_min": 0.25,
+    "conc90_max": 0.25,
+    "px_vs_peak_pct": [
+      -5,
+      22
+    ],
+    "px_vs_high_pct_max": -25,
+    "range60_min": 0.6,
+    "days_since_low60_max": 12,
+    "px_vs_low60_pct_max": 42,
+    "band": [
+      "启动前",
+      "刚启动"
+    ],
+    "zt_10_max": 2,
+    "min_price": 2.0
+  },
+  "exclude_or_flag": {
+    "px_vs_peak_gt_35": "已大幅脱离底部峰，排除",
+    "px_vs_peak_22_35": "已离开底部一段，不进短名单",
+    "high_double_peak": "第二峰在区间上半且peak2_ratio>=0.55，排除",
+    "zt_10_ge_3": "近10日高位连板，排除",
+    "hsl_ge_15_or_lb_gt_10": "不排除，标注只看缩量、不追",
+    "pcb_mcap_ge_200": "可列但降权，不当近板去追",
+    "mcap_gt_800": "超出用户习惯市值，如沪电单独说明"
+  },
+  "score": "chip_score = 主峰位置+低位堆量+套牢少+集中度+90集中度+价距峰+距高点空间+启动带(+2启动前/+0.4刚启动)+高换手或量比>10各-0.5+大市值PCB-1.5。旧公式筹码分×0.55+股东+启动带：本轮股东人数未并入，表中为未乘0.55的直接分（已含启动带）。"
+}

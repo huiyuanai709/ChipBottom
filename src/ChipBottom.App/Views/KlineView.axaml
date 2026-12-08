@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ChipBottom.App.ViewModels"
+             xmlns:sp="using:ScottPlot.Avalonia"
+             xmlns:controls="using:ChipBottom.App.Controls"
+             x:Class="ChipBottom.App.Views.KlineView"
+             x:DataType="vm:KlineViewModel">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16,12,16,12">
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <TextBox Text="{Binding Code}" PlaceholderText="代码，如 002388" Width="140" />
+      <TextBlock Text="{Binding StockName}" VerticalAlignment="Center" MinWidth="88" FontWeight="SemiBold" />
+      <Button Content="加载本地" Command="{Binding LoadLocalCommand}" />
+      <Button Content="拉取日K" Command="{Binding FetchCommand}" />
+      <CheckBox Content="显示主峰带" IsChecked="{Binding ShowPeakBand}" VerticalAlignment="Center" />
+      <Button Content="复位" Click="ResetZoom_Click" />
+    </StackPanel>
+
+    <TextBlock Grid.Row="1" Margin="0,8,0,8" Text="{Binding OhlcText}" FontFamily="Consolas, monospace" />
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,300">
+      <Border Background="White" CornerRadius="10" Padding="8" Margin="0,0,12,0" BorderBrush="#E7E5E4" BorderThickness="1">
+        <sp:AvaPlot x:Name="Chart" />
+      </Border>
+      <ScrollViewer Grid.Column="1">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" Text="数据" Margin="0" />
+          <TextBlock Text="{Binding Source}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding WindowText}" TextWrapping="Wrap" />
+          <TextBlock Classes="section" Text="鼠标所在 K 线" />
+          <TextBlock Text="开高低收显示在图上方。" TextWrapping="Wrap" Foreground="#78716C" />
+          <TextBlock Classes="section" Text="主峰" />
+          <TextBlock Text="{Binding PeakText, StringFormat=价格 {0}}" />
+          <TextBlock Text="{Binding PeakBandText, StringFormat=±5% 带 {0}}" />
+          <TextBlock Text="{Binding VsPeakText, StringFormat=现价距主峰 {0}}" />
+          <TextBlock Text="{Binding PeakPosText, StringFormat=主峰位置 {0}}" />
+          <TextBlock Classes="section" Text="筹码" />
+          <TextBlock Text="{Binding LowMassText, StringFormat=低位 40% {0}}" />
+          <TextBlock Text="{Binding HighMassText, StringFormat=高位 40% {0}}" />
+          <TextBlock Text="{Binding OverheadText, StringFormat=顶部 20% {0}}" />
+          <TextBlock Text="{Binding ConcText}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding CostText}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding PathText}" TextWrapping="Wrap" />
+          <controls:ChipHistogramControl Snapshot="{Binding Cyq}" Height="220" Margin="0,8,0,0" />
+          <TextBlock Classes="section" Text="相对样本规则" />
+          <TextBlock Text="{Binding BandText}" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding PassText}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding AnnotationText}" TextWrapping="Wrap" Foreground="#B45309" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <TextBlock Grid.Row="3" Margin="0,8,0,0" Foreground="#78716C" TextWrapping="Wrap"
+               Text="滚轮缩放，左键拖拽平移，右键拖拽缩放。橙色横带是主峰 ±5%，横线是主峰价。筹码按最近 210 个交易日、150 个价格档计算。" />
+  </Grid>
+</UserControl>

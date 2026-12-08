@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ChipBottom.App.ViewModels"
+        xmlns:views="using:ChipBottom.App.Views"
+        xmlns:conv="using:ChipBottom.App.Converters"
+        x:Class="ChipBottom.App.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="筹码底部观察"
+        Width="1320"
+        Height="860"
+        MinWidth="1020"
+        MinHeight="680"
+        FontFamily="Noto Sans CJK SC, Noto Sans SC, Source Han Sans SC, WenQuanYi Micro Hei, Microsoft YaHei, PingFang SC, sans-serif">
+  <Window.Resources>
+    <conv:IntEqualsConverter x:Key="Eq0" To="0" />
+    <conv:IntEqualsConverter x:Key="Eq1" To="1" />
+    <conv:IntEqualsConverter x:Key="Eq2" To="2" />
+  </Window.Resources>
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:KlineViewModel">
+      <views:KlineView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:ScreenerViewModel">
+      <views:ScreenerView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel">
+      <views:SettingsView />
+    </DataTemplate>
+  </Window.DataTemplates>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="#FFF7ED" Padding="16,8">
+      <TextBlock TextWrapping="Wrap" Foreground="#9A3412"
+                 Text="只用于观察和对比，不提供委托或下单，也不是买卖建议。高换手、量比大于 10 的名字只看缩量；大市值 PCB 风格名称会降权。" />
+    </Border>
+    <Border DockPanel.Dock="Left" Width="168" Background="#1C1917">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="16,16,16,8">
+          <TextBlock Text="筹码底部" Foreground="White" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="观察" Foreground="#D6D3D1" FontSize="18" />
+        </StackPanel>
+        <StackPanel Margin="0,8,0,12">
+          <Button Classes="nav" Classes.active="{Binding PageIndex, Converter={StaticResource Eq0}}"
+                  Content="日K观察" Command="{Binding ShowKlineCommand}" />
+          <Button Classes="nav" Classes.active="{Binding PageIndex, Converter={StaticResource Eq1}}"
+                  Content="底部筛选" Command="{Binding ShowScreenerCommand}" />
+          <Button Classes="nav" Classes.active="{Binding PageIndex, Converter={StaticResource Eq2}}"
+                  Content="设置" Command="{Binding ShowSettingsCommand}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <ContentControl Content="{Binding CurrentPage}" />
+  </DockPanel>
+</Window>

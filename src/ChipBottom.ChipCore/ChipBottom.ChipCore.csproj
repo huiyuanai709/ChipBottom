@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ChipBottom.ChipCore</RootNamespace>
+    <AssemblyName>ChipBottom.ChipCore</AssemblyName>
+    <Description>East Money CYQ port and tight bottom-peak screen rules.</Description>
+  </PropertyGroup>
+</Project>
