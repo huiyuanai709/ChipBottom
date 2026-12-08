@@ -6,6 +6,13 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Release packages are the runnable app. A separate .dbg is tens of MB and is not needed to run. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
+    <NativeDebugSymbols Condition="'$(Configuration)' == 'Release'">false</NativeDebugSymbols>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
     <RootNamespace>ChipBottom.App</RootNamespace>
     <ApplicationTitle>筹码底部观察</ApplicationTitle>
   </PropertyGroup>

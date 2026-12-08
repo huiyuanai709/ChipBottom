@@ -176,16 +176,39 @@ sudo apt-get install -y libx11-6 libice6 libsm6 libfontconfig1 fonts-noto-cjk
 
 实时行情会走出 2026-12-03 之后，主峰数字就会和快照不同。对样本的核对请用仓库里的 CSV，不要用刚拉下来的最新日 K。
 
-## 自动打包
+## Native AOT 打包
+
+可执行项目打开了 `PublishAot` 和 `IsAotCompatible`，类库同样标记 `IsAotCompatible`。绑定用编译绑定。设置文件用 `System.Text.Json` 源生成器，避免反射序列化。ScottPlot.Avalonia 和 TinyPinyin.Net 在 linux-x64 的 AOT 发布里没有产生需要根程序集或 RD.xml 的警告。`Avalonia.Controls.DataGrid` 会打出 IL2104 / IL3053（程序集自身的裁剪分析警告），发布仍成功，筛选表在 AOT 程序里能正常出数。
+
+本机发布必须在目标系统上做（Native AOT 不能跨操作系统链接）。Linux 需要 `clang` 和 `zlib1g-dev`：
+
+```bash
+sudo apt-get install -y clang zlib1g-dev
+dotnet publish src/ChipBottom.App/ChipBottom.App.csproj -c Release -r linux-x64
+```
+
+Windows（装有 C++ 生成工具）：
+
+```bash
+dotnet publish src/ChipBottom.App/ChipBottom.App.csproj -c Release -r win-x64
+```
+
+macOS：
+
+```bash
+dotnet publish src/ChipBottom.App/ChipBottom.App.csproj -c Release -r osx-arm64
+dotnet publish src/ChipBottom.App/ChipBottom.App.csproj -c Release -r osx-x64
+```
+
+产物在 `src/ChipBottom.App/bin/Release/net11.0/<rid>/publish/`。Windows 运行 `ChipBottom.App.exe`，Linux 和 macOS 运行 `ChipBottom.App`。Release 不带调试符号。Linux 仍要本机的 X11 和中文字体（`libx11-6`、`libice6`、`libsm6`、`libfontconfig1`、`fonts-noto-cjk`），这些不是 .NET 运行时，AOT 包里没有。本机打出的 linux-x64 zip 约 19 MB（二进制约 31 MB，另加 Skia / HarfBuzz），上一版自包含包大约是 46 MB。
 
 `.github/workflows/package.yml` 在推送到 `main`、打 `v*` 标签，或手动运行时：
 
-1. `dotnet test`（Release）
-2. 为 `win-x64`、`linux-x64`、`osx-x64`、`osx-arm64` 各打一个自包含目录（不裁剪、不做 Native AOT），打成 zip，上传为 Actions 构件
+1. 在 Ubuntu 上跑 `dotnet test`（Release）
+2. 在对应系统的 Runner 上做 Native AOT：`ubuntu-latest` → `linux-x64`，`windows-latest` → `win-x64`，`macos-latest` → `osx-arm64`，`macos-15-intel` → `osx-x64`
+3. 把每个发布目录打成 zip，上传为 Actions 构件
 
-到仓库的 Actions 页下载对应的 `ChipBottom-<rid>` 即可。`v*` 标签还会开一个 GitHub Release，把四个 zip 挂上去。
-
-压缩包里已带 `samples/`。Windows 运行 `ChipBottom.App.exe`。Linux 和 macOS 运行 `ChipBottom.App`（先 `chmod +x`）。Linux 仍要本机有 X11 和中文字体，例如 `libx11-6`、`libice6`、`libsm6`、`libfontconfig1`、`fonts-noto-cjk`，自包含包不带这些系统库。
+到仓库的 Actions 页下载 `ChipBottom-<rid>`。`v*` 标签还会开一个 GitHub Release，把四个 zip 挂上去。压缩包里带 `samples/`。
 
 ## 项目布局
 

@@ -14,8 +14,6 @@ public sealed class AppSettings
 
 public static class AppSettingsStore
 {
-    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
-
     public static string FilePath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "ChipBottom",
@@ -27,7 +25,7 @@ public static class AppSettingsStore
         {
             if (!File.Exists(FilePath))
                 return new AppSettings();
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
+            return JsonSerializer.Deserialize(File.ReadAllText(FilePath), AppJsonContext.Default.AppSettings) ?? new AppSettings();
         }
         catch
         {
@@ -40,6 +38,6 @@ public static class AppSettingsStore
         var dir = Path.GetDirectoryName(FilePath);
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, Json));
+        File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, AppJsonContext.Default.AppSettings));
     }
 }

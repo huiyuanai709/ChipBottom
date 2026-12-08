@@ -19,29 +19,54 @@ jobs:
 
   package:
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        rid: [win-x64, linux-x64, osx-x64, osx-arm64]
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
+          - os: macos-latest
+            rid: osx-arm64
+          - os: macos-15-intel
+            rid: osx-x64
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: 发布 ${{ matrix.rid }}
+      - name: 安装 Linux Native AOT 依赖
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - name: 发布 Native AOT ${{ matrix.rid }}
+        shell: bash
         run: |
           set -euo pipefail
           rid="${{ matrix.rid }}"
           dotnet publish src/ChipBottom.App/ChipBottom.App.csproj \
             -c Release \
             -r "$rid" \
-            --self-contained true \
-            -p:DebugType=none \
-            -p:DebugSymbols=false \
-            -p:PublishSingleFile=false \
+            --nologo \
             -o "publish/$rid"
-          (cd "publish/$rid" && zip -r "../../ChipBottom-${rid}.zip" .)
+          py=python3
+          command -v python3 >/dev/null 2>&1 || py=python
+          "$py" - "$rid" << 'PY'
+          import os, sys, zipfile
+          rid = sys.argv[1]
+          root = os.path.join("publish", rid)
+          out = f"ChipBottom-{rid}.zip"
+          skip = (".pdb", ".dbg")
+          with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+              for dirpath, _, files in os.walk(root):
+                  for name in files:
+                      if name.endswith(skip):
+                          continue
+                      full = os.path.join(dirpath, name)
+                      archive.write(full, os.path.relpath(full, root))
+          print(f"{out} {os.path.getsize(out)} bytes")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: ChipBottom-${{ matrix.rid }}
