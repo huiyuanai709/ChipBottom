@@ -69,4 +69,29 @@ public class SymbolSearchTests
         Assert.Equal("002388", SymbolSearch.Search(index, "xy", 5)[0].Code);
         Assert.Equal("609003", SymbolSearch.Search(index, "覆铜", 5)[0].Code);
     }
+
+    [Fact]
+    public void Hudian_queries_resolve_to_002463_and_local_universe_overrides()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "chip-catalog-" + Guid.NewGuid().ToString("N"));
+        var cache = Path.Combine(root, "cache");
+        var data = Path.Combine(root, "data");
+        Directory.CreateDirectory(data);
+        SymbolCatalog.MergeIntoCache(cache,
+        [
+            new ChipBottom.ChipCore.Market.SpotQuote { Code = "002463", Name = "沪电股份" },
+            new ChipBottom.ChipCore.Market.SpotQuote { Code = "600027", Name = "华电国际" },
+            new ChipBottom.ChipCore.Market.SpotQuote { Code = "600519", Name = "贵州茅台" },
+        ]);
+        File.WriteAllText(Path.Combine(data, "universe.csv"), "代码,名称\n600519,茅台覆盖\n", System.Text.Encoding.UTF8);
+
+        var index = SymbolCatalog.Load(data, null, cache);
+        Assert.Equal("002463", SymbolSearch.ResolveCode("002463", index));
+        Assert.Equal("002463", SymbolSearch.ResolveCode("沪电", index));
+        Assert.Equal("002463", SymbolSearch.ResolveCode("沪电股份", index));
+        Assert.Equal("002463", SymbolSearch.ResolveCode("hudian", index));
+        Assert.Equal("002463", SymbolSearch.ResolveCode("hd", index));
+        Assert.Contains(index, item => item.Code == "002463" && item.ShortInitials == "hd" && item.ShortPinyin == "hudian");
+        Assert.Equal("茅台覆盖", index.Single(item => item.Code == "600519").Name);
+    }
 }

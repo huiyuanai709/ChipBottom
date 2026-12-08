@@ -1,4 +1,6 @@
+using System.Text.Json;
 using ChipBottom.ChipCore.Market;
+using ChipBottom.Data.Local;
 
 namespace ChipBottom.Data.Tencent;
 
@@ -69,11 +71,143 @@ public sealed class TencentMarketClient : IDisposable
             all.AddRange(rows);
         }
 
-        return all
-            .GroupBy(q => StockCode.Normalize(q.Code), StringComparer.Ordinal)
+        return Dedupe(all);
+    }
+
+    /// <summary>
+    /// Every name on the Tencent A-share board. Pages of 200, paced by <see cref="IntervalMilliseconds"/>.
+    /// Stops at <paramref name="maxPages"/> so a bad total cannot spin forever.
+    /// </summary>
+    public async Task<IReadOnlyList<SpotQuote>> FetchEntireBoardAsync(int maxPages = 40, CancellationToken cancellationToken = default)
+    {
+        const int pageSize = 200;
+        maxPages = Math.Clamp(maxPages, 1, 40);
+        var all = new List<SpotQuote>();
+        var total = int.MaxValue;
+        for (var page = 0; page < maxPages && all.Count < total; page++)
+        {
+            var url = $"{BoardEndpoint}?_appver=11.17.0&board_code=aStock&sort_type=price&direct=down&offset={page * pageSize}&count={pageSize}";
+            var text = await GetAsync(url, cancellationToken).ConfigureAwait(false);
+            var (pageTotal, rows) = TencentParsers.ParseBoard(text);
+            if (pageTotal > 0)
+                total = pageTotal;
+            if (rows.Count == 0)
+                break;
+            all.AddRange(rows);
+            if (rows.Count < pageSize)
+                break;
+        }
+
+        return Dedupe(all);
+    }
+
+    /// <summary>
+    /// Full A-share code and name list. Tencent board pages first; East Money only if that list is short.
+    /// </summary>
+    public async Task<IReadOnlyList<SpotQuote>> FetchNameCatalogAsync(CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<SpotQuote> tencent = [];
+        try
+        {
+            tencent = SymbolCatalog.TradableAshare(await FetchEntireBoardAsync(40, cancellationToken).ConfigureAwait(false));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (QuoteFetchException)
+        {
+            tencent = [];
+        }
+
+        if (tencent.Count >= 2000)
+            return tencent;
+
+        try
+        {
+            var east = SymbolCatalog.TradableAshare(await FetchEastMoneyAsync(cancellationToken).ConfigureAwait(false));
+            if (east.Count > tencent.Count)
+                return east;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (QuoteFetchException)
+        {
+            // Keep whatever Tencent managed to return.
+        }
+
+        if (tencent.Count == 0)
+            throw new QuoteFetchException("没有拿到 A 股名单。");
+        return tencent;
+    }
+
+    private async Task<IReadOnlyList<SpotQuote>> FetchEastMoneyAsync(CancellationToken cancellationToken)
+    {
+        const string fs = "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048";
+        const int pageSize = 100;
+        var all = new List<SpotQuote>();
+        var total = int.MaxValue;
+        for (var page = 1; page <= 80 && all.Count < total; page++)
+        {
+            var url = "https://push2.eastmoney.com/api/qt/clist/get"
+                + $"?pn={page}&pz={pageSize}&po=1&np=1&fltt=2&invt=2&fid=f12"
+                + "&fs=" + Uri.EscapeDataString(fs)
+                + "&fields=f12,f14";
+            var text = await GetAsync(url, cancellationToken).ConfigureAwait(false);
+            var (pageTotal, rows) = ParseEastMoney(text);
+            if (pageTotal > 0)
+                total = pageTotal;
+            if (rows.Count == 0)
+                break;
+            all.AddRange(rows);
+            if (rows.Count < pageSize)
+                break;
+        }
+
+        return all;
+    }
+
+    internal static (int Total, IReadOnlyList<SpotQuote> Rows) ParseEastMoney(string text)
+    {
+        using var doc = JsonDocument.Parse(text);
+        if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
+            throw new QuoteFetchException("东财名单没有 data。");
+        var total = data.TryGetProperty("total", out var totalEl) && totalEl.TryGetInt32(out var n) ? n : 0;
+        if (!data.TryGetProperty("diff", out var diff))
+            return (total, []);
+
+        var rows = new List<SpotQuote>();
+        if (diff.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in diff.EnumerateArray())
+                AddEastMoneyRow(rows, item);
+        }
+        else if (diff.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in diff.EnumerateObject())
+                AddEastMoneyRow(rows, property.Value);
+        }
+
+        return (total, rows);
+    }
+
+    private static void AddEastMoneyRow(List<SpotQuote> rows, JsonElement item)
+    {
+        if (item.ValueKind != JsonValueKind.Object)
+            return;
+        var code = item.TryGetProperty("f12", out var codeEl) ? codeEl.ToString() : "";
+        var name = item.TryGetProperty("f14", out var nameEl) ? nameEl.ToString() : "";
+        if (string.IsNullOrWhiteSpace(code))
+            return;
+        rows.Add(new SpotQuote { Code = code, Name = name });
+    }
+
+    private static IReadOnlyList<SpotQuote> Dedupe(List<SpotQuote> all) =>
+        all.GroupBy(q => StockCode.Normalize(q.Code), StringComparer.Ordinal)
             .Select(g => g.First())
             .ToArray();
-    }
 
     private async Task<string> GetAsync(string url, CancellationToken cancellationToken)
     {

@@ -17,7 +17,6 @@ public partial class KlineViewModel : ObservableObject
     private readonly TencentMarketClient _tencent = new();
     private readonly List<SymbolRecord> _index = [];
     private string _indexKey = "";
-    private int _enrichStarted;
     private bool _suppressSearch;
 
     public KlineViewModel(SettingsViewModel settings) => _settings = settings;
@@ -160,13 +159,22 @@ public partial class KlineViewModel : ObservableObject
 
     public void CloseSuggestions() => SuggestionsOpen = false;
 
-    /// <summary>One limited board page, once per session, to fill names that are not in the local CSV.</summary>
-    public void StartBackgroundNameRefresh()
-    {
-        if (Interlocked.Exchange(ref _enrichStarted, 1) == 1)
-            return;
-        _ = RefreshNamesAsync();
-    }
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCatalogCommand))]
+    private bool _catalogBusy;
+
+    [ObservableProperty]
+    private string _catalogStatus = "";
+
+    private int _catalogGate;
+
+    /// <summary>Background full-market name refresh. Failures leave the cached list in place.</summary>
+    public void StartBackgroundNameRefresh() => _ = RefreshNamesAsync();
+
+    [RelayCommand(CanExecute = nameof(CanRefreshCatalog))]
+    private Task RefreshCatalogAsync() => RefreshNamesAsync();
+
+    private bool CanRefreshCatalog() => !CatalogBusy;
 
     partial void OnSearchTextChanged(string value)
     {
@@ -332,18 +340,36 @@ public partial class KlineViewModel : ObservableObject
 
     private async Task RefreshNamesAsync()
     {
+        if (Interlocked.CompareExchange(ref _catalogGate, 1, 0) != 0)
+        {
+            CatalogStatus = "名单正在更新。";
+            return;
+        }
+
+        CatalogBusy = true;
         try
         {
+            CatalogStatus = "正在分页拉取全市场代码和名称…";
             if (!_settings.TryCapture(out var settings, out _))
                 settings = new AppSettings();
-            _tencent.IntervalMilliseconds = Math.Max(400, settings.RequestIntervalMs);
-            var quotes = await _tencent.FetchBoardAsync(1).ConfigureAwait(true);
+            _tencent.IntervalMilliseconds = Math.Max(300, settings.RequestIntervalMs);
+            var quotes = await _tencent.FetchNameCatalogAsync().ConfigureAwait(true);
             SymbolCatalog.MergeIntoCache(SamplePaths.CacheRoot(), quotes);
             _indexKey = "";
+            var reopen = SuggestionsOpen;
+            EnsureIndex();
+            if (reopen)
+                UpdateSuggestions();
+            CatalogStatus = $"名单已缓存 {quotes.Count} 只，可离线搜索。当前索引 {_index.Count} 只。";
         }
-        catch
+        catch (Exception ex)
         {
-            // Offline search still uses the sample universe and any cached names.
+            CatalogStatus = "名单更新失败，仍使用已有缓存。" + ex.Message;
+        }
+        finally
+        {
+            CatalogBusy = false;
+            Interlocked.Exchange(ref _catalogGate, 0);
         }
     }
 

@@ -41,6 +41,9 @@
       <TextBlock Text="{Binding StockName}" VerticalAlignment="Center" MinWidth="88" FontWeight="SemiBold" />
       <Button Content="加载本地" Command="{Binding LoadLocalCommand}" />
       <Button Content="拉取日K" Command="{Binding FetchCommand}" />
+      <Button Content="更新名单" Command="{Binding RefreshCatalogCommand}" />
+      <TextBlock Text="{Binding CatalogStatus}" VerticalAlignment="Center" Foreground="#78716C"
+                 TextWrapping="Wrap" MaxWidth="240" FontSize="12" />
       <CheckBox Content="显示主峰带" IsChecked="{Binding ShowPeakBand}" VerticalAlignment="Center" />
       <Button Content="复位" Click="ResetZoom_Click" />
     </StackPanel>

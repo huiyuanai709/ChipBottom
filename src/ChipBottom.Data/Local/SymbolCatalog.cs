@@ -67,12 +67,38 @@ public static class SymbolCatalog
             names[code] = quote.Name.Trim();
         }
 
+        var temporary = path + ".tmp";
         CsvTable.Write(
-            path,
+            temporary,
             ["代码", "名称"],
             names.OrderBy(pair => pair.Key, StringComparer.Ordinal)
                 .Select(pair => (IReadOnlyList<string>)[pair.Key, pair.Value]));
+        File.Move(temporary, path, overwrite: true);
     }
+
+    /// <summary>Keep listed A-shares, including Beijing, and drop names that look delisted.</summary>
+    public static IReadOnlyList<SpotQuote> TradableAshare(IEnumerable<SpotQuote> quotes)
+    {
+        var kept = new List<SpotQuote>();
+        foreach (var quote in quotes)
+        {
+            var code = StockCode.Normalize(quote.Code);
+            var name = (quote.Name ?? "").Trim();
+            if (!IsCode(code) || !IsListedAshare(code) || !IsUseful(name, code))
+                continue;
+            if (name.Contains('退', StringComparison.Ordinal))
+                continue;
+            kept.Add(quote with { Code = code, Name = name });
+        }
+
+        return kept;
+    }
+
+    public static bool IsListedAshare(string code) =>
+        StockCode.IsScreenBoard(code)
+        || code.StartsWith("92", StringComparison.Ordinal)
+        || code.StartsWith('4')
+        || code.StartsWith('8');
 
     private static void ReadUniverse(string? directory, Action<string, string?> put)
     {

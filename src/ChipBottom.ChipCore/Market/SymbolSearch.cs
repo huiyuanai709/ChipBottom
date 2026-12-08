@@ -23,6 +23,7 @@ public static class SymbolSearch
 
         return ranked
             .OrderByDescending(x => x.Score)
+            .ThenBy(x => x.Item.ShortName.Length)
             .ThenBy(x => x.Item.Code, StringComparer.Ordinal)
             .Take(limit)
             .Select(x => x.Item)
@@ -70,12 +71,28 @@ public static class SymbolSearch
                 score = Math.Max(score, 680);
         }
 
+        if (symbol.ShortName.Length > 0 && !symbol.ShortName.Equals(symbol.Name, StringComparison.Ordinal))
+        {
+            if (symbol.ShortName.Equals(raw, StringComparison.Ordinal))
+                score = Math.Max(score, 760);
+            else if (raw.Length >= 2 && symbol.ShortName.Contains(raw, StringComparison.Ordinal))
+                score = Math.Max(score, 700);
+        }
+
         if (compact.Length > 0 && symbol.Pinyin.Length > 0)
         {
             if (symbol.Pinyin.StartsWith(compact, StringComparison.Ordinal))
                 score = Math.Max(score, 560);
             else if (compact.Length >= 2 && symbol.Pinyin.Contains(compact, StringComparison.Ordinal))
                 score = Math.Max(score, 460);
+        }
+
+        if (compact.Length > 0 && symbol.ShortPinyin.Length > 0)
+        {
+            if (symbol.ShortPinyin.Equals(compact, StringComparison.Ordinal))
+                score = Math.Max(score, 640);
+            else if (symbol.ShortPinyin.StartsWith(compact, StringComparison.Ordinal))
+                score = Math.Max(score, 600);
         }
 
         if (compact.Length > 0 && symbol.Initials.Length > 0)
@@ -86,6 +103,14 @@ public static class SymbolSearch
                 score = Math.Max(score, 400);
             else if (compact.Length >= 2 && symbol.Initials.Contains(compact, StringComparison.Ordinal))
                 score = Math.Max(score, 320);
+        }
+
+        if (compact.Length > 0 && symbol.ShortInitials.Length > 0)
+        {
+            if (symbol.ShortInitials.Equals(compact, StringComparison.Ordinal))
+                score = Math.Max(score, 540);
+            else if (symbol.ShortInitials.StartsWith(compact, StringComparison.Ordinal))
+                score = Math.Max(score, 420);
         }
 
         return score;
