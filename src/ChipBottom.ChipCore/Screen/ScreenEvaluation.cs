@@ -6,8 +6,14 @@ public sealed class ScreenEvaluation
 {
     public required string Code { get; init; }
     public string Name { get; init; } = "";
+    public string Board { get; init; } = "";
     public bool HasChip { get; init; }
     public double Close { get; init; }
+    public double? StoredPeak { get; init; }
+    public double? StoredVsPeak { get; init; }
+    public double? StoredPeakPos { get; init; }
+    public double? StoredLowMass { get; init; }
+    public double? StoredConc90 { get; init; }
     public double? TurnoverPercent { get; init; }
     public double? VolumeRatio { get; init; }
     public double? CircMarketCapYi { get; init; }
