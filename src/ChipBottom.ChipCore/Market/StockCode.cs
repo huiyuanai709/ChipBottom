@@ -48,6 +48,28 @@ public static class StockCode
     }
 
     /// <summary>Boards kept by the reference screen: 00 / 60 / 30 / 68.</summary>
+    public static bool IsStarBoard(string? code)
+    {
+        var c = Normalize(code);
+        return c.StartsWith("688", StringComparison.Ordinal) || c.StartsWith("689", StringComparison.Ordinal);
+    }
+
+    public static string BoardLabel(string? code)
+    {
+        var c = Normalize(code);
+        if (c.StartsWith("300", StringComparison.Ordinal) || c.StartsWith("301", StringComparison.Ordinal))
+            return "创业板";
+        if (IsStarBoard(c))
+            return "科创板";
+        if (c.StartsWith("60", StringComparison.Ordinal))
+            return "沪市主板";
+        if (c.StartsWith("00", StringComparison.Ordinal))
+            return "深市主板";
+        if (c.StartsWith("92", StringComparison.Ordinal) || c.StartsWith('4') || c.StartsWith('8'))
+            return "北交所";
+        return "其他";
+    }
+
     public static bool IsScreenBoard(string? code)
     {
         var c = Normalize(code);

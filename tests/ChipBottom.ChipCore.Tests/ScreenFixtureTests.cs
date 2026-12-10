@@ -17,8 +17,9 @@ public class ScreenFixtureTests
             .ToDictionary(r => r.Code);
 
         var xinya = rows["002388"];
-        Assert.True(xinya.PassTight);
+        Assert.False(xinya.PassTight);
         Assert.Equal("刚启动", xinya.Band);
+        Assert.Contains("只要启动前", xinya.FailReasons);
         Assert.Equal("新亚制程", xinya.Name);
         Assert.Contains(xinya.Annotations, a => a.Contains("只看缩量", StringComparison.Ordinal));
         Assert.DoesNotContain(xinya.Annotations, a => a.Contains("量比", StringComparison.Ordinal));
@@ -36,7 +37,7 @@ public class ScreenFixtureTests
         Assert.Empty(calm.Annotations);
 
         var pcb = rows["609003"];
-        Assert.True(pcb.PassTight);
+        Assert.False(pcb.PassTight);
         Assert.Equal("刚启动", pcb.Band);
         Assert.True(pcb.IsPcb);
         Assert.Contains(pcb.Annotations, a => a.Contains("大市值PCB降权", StringComparison.Ordinal));

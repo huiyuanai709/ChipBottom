@@ -7,6 +7,9 @@
     <RootNamespace>ChipBottom.Data</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ChipBottom.ChipCore\ChipBottom.ChipCore.csproj" />
   </ItemGroup>
 </Project>

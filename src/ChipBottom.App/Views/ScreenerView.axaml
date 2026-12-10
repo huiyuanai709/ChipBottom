@@ -3,14 +3,18 @@
              xmlns:vm="using:ChipBottom.App.ViewModels"
              x:Class="ChipBottom.App.Views.ScreenerView"
              x:DataType="vm:ScreenerViewModel">
-  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16,12">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="16,12">
     <StackPanel Orientation="Horizontal" Spacing="8">
-      <Button Content="扫描本地" Command="{Binding ScanLocalCommand}" />
-      <Button Content="限速试拉榜单" Command="{Binding ScanNetworkCommand}" />
+      <Button Content="刷新行情并筛选" Command="{Binding ScanRefreshCommand}" />
+      <Button Content="用缓存筛选" Command="{Binding ScanCacheCommand}" />
+      <Button Content="停止" Command="{Binding StopScanCommand}" />
+      <Button Content="扫描本地样本" Command="{Binding ScanLocalCommand}" />
       <CheckBox Content="只看通过" IsChecked="{Binding OnlyPassed}" VerticalAlignment="Center" />
     </StackPanel>
-    <TextBlock Grid.Row="1" Margin="0,8,0,8" Text="{Binding Summary}" TextWrapping="Wrap" />
-    <DataGrid Grid.Row="2"
+    <TextBlock Grid.Row="1" Margin="0,8,0,0" Foreground="#78716C" TextWrapping="Wrap"
+               Text="默认预设：底部筹码紧规则，只要启动前，现价≤15，排除科创板 688/689。创业板会标明。换手≥15% 或量比>10 只标注「只看缩量、不追」，不剔除。大市值 PCB 降权。" />
+    <TextBlock Grid.Row="2" Margin="0,8,0,8" Text="{Binding Summary}" TextWrapping="Wrap" />
+    <DataGrid Grid.Row="3"
               x:Name="Grid"
               ItemsSource="{Binding Visible}"
               SelectedItem="{Binding Selected}"
@@ -26,6 +30,7 @@
       <DataGrid.Columns>
         <DataGridTextColumn Header="代码" Binding="{Binding Code}" Width="78" />
         <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="120" />
+        <DataGridTextColumn Header="板块" Binding="{Binding Board}" Width="72" />
         <DataGridTemplateColumn Header="结果" Width="72">
           <DataTemplate x:DataType="vm:ScreenRowViewModel">
             <TextBlock Text="{Binding Result}" Margin="8,0"
@@ -58,7 +63,7 @@
         <DataGridTextColumn Header="说明" Binding="{Binding Detail}" Width="240" />
       </DataGrid.Columns>
     </DataGrid>
-    <TextBlock Grid.Row="3" Margin="0,8,0,0" Foreground="#78716C" TextWrapping="Wrap"
+    <TextBlock Grid.Row="4" Margin="0,8,0,0" Foreground="#78716C" TextWrapping="Wrap"
                Text="点一行打开日K。通过只说明筹码形态接近 2026-12-03 新亚制程那种洗出底部单峰，用来观察和对比。高换手或量比大于 10 标成只看缩量；大市值 PCB 风格名称降权，不单独剔除。" />
   </Grid>
 </UserControl>

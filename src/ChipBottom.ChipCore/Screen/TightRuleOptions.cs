@@ -13,6 +13,15 @@ public sealed class TightRuleOptions
     public bool ExcludeSt { get; set; } = true;
     public bool UseBoard { get; set; } = true;
 
+    /// <summary>2026-12-10 preset drops STAR Market 688/689. ChiNext 300/301 stays.</summary>
+    public bool ExcludeStarBoard { get; set; } = true;
+
+    /// <summary>Preset keeps 启动前 and drops 刚启动.</summary>
+    public bool PrelaunchOnly { get; set; } = true;
+
+    public bool UseMaxPrice { get; set; } = true;
+    public double MaxPrice { get; set; } = 15;
+
     public bool UsePeakPos { get; set; } = true;
     public double PeakPosMax { get; set; } = 0.35;
 
@@ -69,6 +78,10 @@ public sealed class TightRuleOptions
         McapMaxYi = McapMaxYi,
         ExcludeSt = ExcludeSt,
         UseBoard = UseBoard,
+        ExcludeStarBoard = ExcludeStarBoard,
+        PrelaunchOnly = PrelaunchOnly,
+        UseMaxPrice = UseMaxPrice,
+        MaxPrice = MaxPrice,
         UsePeakPos = UsePeakPos,
         PeakPosMax = PeakPosMax,
         UseLowMass40 = UseLowMass40,

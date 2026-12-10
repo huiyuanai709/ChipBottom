@@ -19,7 +19,8 @@ public static class BottomChipScreen
 
         var window = Measure60(bars);
         var limits = CountLimitUps(bars, StockCode.LimitPercent(code, name));
-        double close = bars[^1].Close;
+        double barClose = bars[^1].Close;
+        double close = quote.Last is double spot && spot > 0 && double.IsFinite(spot) ? spot : barClose;
         double today = quote.ChangePercent ?? limits.TodayPercent;
         double ret5 = quote.Change5Percent ?? cyq.Return5;
         double? turnover = quote.TurnoverPercent ?? (double.IsFinite(bars[^1].TurnoverPercent) ? bars[^1].TurnoverPercent : null);
@@ -33,6 +34,8 @@ public static class BottomChipScreen
             Fail("名称含ST或退");
         if (rules.UseBoard && !StockCode.IsScreenBoard(code))
             Fail("板块不在范围内");
+        if (rules.ExcludeStarBoard && StockCode.IsStarBoard(code))
+            Fail("科创板不在本预设");
         if (rules.UseMcap)
         {
             if (quote.CircMarketCapYi is not double mcap || !double.IsFinite(mcap))
@@ -42,6 +45,8 @@ public static class BottomChipScreen
         }
         if (rules.UseMinPrice && !(close >= rules.MinPrice))
             Fail("收盘价过低");
+        if (rules.UseMaxPrice && !(close <= rules.MaxPrice))
+            Fail("现价高于上限");
         if (rules.UsePeakPos && !(cyq.PeakPosition <= rules.PeakPosMax))
             Fail("主峰不在底部");
         if (rules.UseLowMass40 && !(cyq.LowMass40 >= rules.LowMass40Min))
@@ -66,6 +71,8 @@ public static class BottomChipScreen
             Fail("距60日低点涨幅过大");
         if (rules.UseLaunchBand && band is not ("启动前" or "刚启动"))
             Fail("状态不是启动前或刚启动");
+        if (rules.PrelaunchOnly && band != "启动前")
+            Fail("只要启动前");
         if (rules.UseLimitUp && (limits.Count10 > rules.LimitUpCountMax || limits.Streak >= 3))
             Fail("近10日涨停过多");
         if (rules.UseSecondPeak && cyq.Peak2Ratio >= 0.55 && cyq.RangeHigh > cyq.RangeLow)
@@ -82,8 +89,14 @@ public static class BottomChipScreen
         {
             Code = code,
             Name = name,
+            Board = StockCode.BoardLabel(code),
             HasChip = true,
             Close = close,
+            StoredPeak = cyq.Peak,
+            StoredVsPeak = cyq.PriceVsPeakPercent,
+            StoredPeakPos = cyq.PeakPosition,
+            StoredLowMass = cyq.LowMass40,
+            StoredConc90 = cyq.Conc90,
             TurnoverPercent = turnover,
             VolumeRatio = quote.VolumeRatio,
             CircMarketCapYi = quote.CircMarketCapYi,
@@ -271,13 +284,13 @@ public static class BottomChipScreen
             {
                 score -= 0.5;
                 why.Add($"今日换手偏高{hsl:0.0}%只看缩量");
-                notes.Add("换手偏高，只看缩量");
+                notes.Add("换手偏高，只看缩量、不追");
             }
             if (volumeRatio is double lb && IsFinite(lb) && lb > 10)
             {
                 score -= 0.5;
                 why.Add($"量比{lb:0.0}>10只看缩量");
-                notes.Add("量比>10，只看缩量");
+                notes.Add("量比>10，只看缩量、不追");
             }
         }
 
